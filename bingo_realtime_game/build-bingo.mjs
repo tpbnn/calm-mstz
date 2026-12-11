@@ -7,6 +7,7 @@ const query=new URLSearchParams(location.search), popup=query.get('view')==='bro
 let game=null,activeTeam=1,roomId='',remote=null,pending=false,online=false;
 let unsubscribe=null,connectedUnsubscribe=null,presenceUnsubscribe=null,presenceRef=null,disconnectTask=null;
 let selectedMaps=[],mapNames=[],editing=null,mapsLoading=false,connectionSerial=0;
+let mapMatches=[],mapSuggestionIndex=-1;
 const pageUid=globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
 const channel='BroadcastChannel' in window?new BroadcastChannel('build-bingo-sync-v1'):null;
 const RACE_NAMES={T:'테란',Z:'저그',P:'프로토스'};
@@ -103,14 +104,27 @@ async function clickCell(key,index){
 
 function fillSettings(settings){
   $('buildTeamCount').value=settings.teams;document.querySelector(`[name="buildMode"][value="${settings.mode}"]`).checked=true;document.querySelector(`[name="buildSize"][value="${settings.size}"]`).checked=true;
-  document.querySelectorAll('[name="buildRace"]').forEach(input=>input.checked=(settings.races||[]).includes(input.value));selectedMaps=[...(settings.maps||[])];$('buildConditions').value=settings.conditions||'';renderMapChips();updateFormHelp();$('settingsError').textContent='';
+  document.querySelectorAll('[name="buildRace"]').forEach(input=>input.checked=(settings.races||[]).includes(input.value));selectedMaps=[...(settings.maps||[])];$('buildConditions').value=settings.conditions||'';$('buildMapSelect').value='';closeMapSuggestions();renderMapChips();updateFormHelp();$('settingsError').textContent='';
 }
 function openSettings(){fillSettings(game?.settings||DEFAULTS);$('settingsDialog').showModal();if(!mapNames.length&&!mapsLoading)loadMaps();}
 function updateFormHelp(){const mode=document.querySelector('[name="buildMode"]:checked')?.value;$('modeHelp').textContent={coop:'하나의 빙고판을 모든 팀이 함께 완성합니다.',versus:'팀마다 각자의 빙고판을 사용합니다.',territory:'하나의 빙고판에서 클릭마다 팀 색상이 순서대로 바뀝니다.'}[mode];const count=conditionsOf($('buildConditions').value).length,size=Number(document.querySelector('[name="buildSize"]:checked')?.value||4);$('conditionCount').textContent=`조건 ${count}개 / ${size**2}칸 · 쉼표로 구분해 입력하세요. 부족한 조건은 반복 배치합니다.`;}
-function renderMapChips(){$('selectedMaps').replaceChildren(...selectedMaps.map(name=>{const chip=element('span','map-chip');chip.append(element('span','',name));const close=element('button','','×');close.type='button';close.setAttribute('aria-label',`${name} 선택 취소`);close.onclick=()=>{selectedMaps=selectedMaps.filter(map=>map!==name);renderMapChips();};chip.append(close);return chip;}));}
-function mapOptions(names){mapNames=names;$('buildMapSelect').replaceChildren(new Option('맵 이름을 선택하세요',''),...names.map(name=>new Option(name,name)));$('buildMapSelect').disabled=!names.length;$('cellMapOptions').replaceChildren(...names.map(name=>{const option=element('option');option.value=name;return option;}));}
+function renderMapChips(){$('selectedMaps').replaceChildren(...selectedMaps.map(name=>{const chip=element('span','map-chip');chip.append(element('span','',name));const close=element('button','','×');close.type='button';close.setAttribute('aria-label',`${name} 선택 취소`);close.onclick=()=>{selectedMaps=selectedMaps.filter(map=>map!==name);renderMapChips();if(!$('mapSuggestions').hidden)renderMapSuggestions();};chip.append(close);return chip;}));}
+function closeMapSuggestions(){$('mapSuggestions').hidden=true;$('buildMapSelect').setAttribute('aria-expanded','false');$('buildMapSelect').removeAttribute('aria-activedescendant');mapSuggestionIndex=-1;}
+function renderMapSuggestions(){
+  const input=$('buildMapSelect'),list=$('mapSuggestions');
+  if(input.disabled){closeMapSuggestions();return;}
+  const normalize=value=>String(value).normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'');
+  const term=normalize(input.value);mapMatches=mapNames.filter(name=>!selectedMaps.includes(name)&&normalize(name).includes(term));mapSuggestionIndex=-1;input.removeAttribute('aria-activedescendant');
+  list.replaceChildren(...mapMatches.map((name,index)=>{const option=element('button','map-suggestion',name);option.id=`mapSuggestion${index}`;option.type='button';option.tabIndex=-1;option.setAttribute('role','option');option.setAttribute('aria-selected','false');option.onpointerdown=event=>event.preventDefault();option.onclick=()=>chooseMap(name);return option;}));
+  if(!mapMatches.length){const empty=element('div','map-no-results',term?'일치하는 맵이 없습니다.':'선택 가능한 맵이 없습니다.');empty.setAttribute('role','status');list.append(empty);}
+  list.hidden=false;input.setAttribute('aria-expanded','true');
+}
+function chooseMap(name){if(mapNames.includes(name)&&!selectedMaps.includes(name)){selectedMaps.push(name);renderMapChips();}$('buildMapSelect').value='';closeMapSuggestions();$('buildMapSelect').focus();}
+function highlightMap(index){if(!mapMatches.length)return;mapSuggestionIndex=(index+mapMatches.length)%mapMatches.length;const list=$('mapSuggestions');list.querySelectorAll('[role="option"]').forEach((option,i)=>{option.setAttribute('aria-selected',String(i===mapSuggestionIndex));});const option=$(`mapSuggestion${mapSuggestionIndex}`);$('buildMapSelect').setAttribute('aria-activedescendant',option.id);option.scrollIntoView({block:'nearest'});}
+function mapStatus(text=''){$('mapStatus').textContent=text;$('mapStatus').hidden=!text;}
+function mapOptions(names){mapNames=names;$('buildMapSelect').disabled=!names.length;$('toggleMapSuggestions').disabled=!names.length;$('buildMapSelect').placeholder=names.length?'맵 이름 검색 또는 선택':'맵 목록을 불러올 수 없습니다';$('cellMapOptions').replaceChildren(...names.map(name=>{const option=element('option');option.value=name;return option;}));if(document.activeElement===$('buildMapSelect'))renderMapSuggestions();}
 async function loadMaps(){
-  if(mapsLoading)return;mapsLoading=true;$('retryMaps').disabled=true;$('mapStatus').textContent='지정한 시트의 N열을 불러오는 중…';
+  if(mapsLoading)return;mapsLoading=true;$('retryMaps').disabled=true;mapStatus('맵 목록을 불러오는 중…');
   const cached=readJSON(MAP_KEY,[]);if(Array.isArray(cached)&&cached.length&&!mapNames.length)mapOptions(cached.filter(v=>typeof v==='string'));
   try{
     let names=[];
@@ -127,8 +141,8 @@ async function loadMaps(){
       finally{clearTimeout(timeout);}
     }
     if(!names.length)names=await loadMapsJSONP();
-    if(!names.length)throw Error('N열에서 맵이름을 찾지 못했습니다.');mapOptions(names);saveJSON(MAP_KEY,names);$('mapStatus').textContent=`N열 ‘맵이름’에서 ${names.length}개를 불러왔습니다. 여러 맵을 선택할 수 있습니다.`;
-  }catch(error){console.warn('빌드빙고 맵 목록 로드 실패:',error);$('mapStatus').textContent=mapNames.length?'시트 갱신에 실패하여 이전 맵 목록을 표시합니다. 새로고침으로 다시 시도하세요.':'맵 목록을 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요. 계속 실패하면 브라우저 콘솔의 응답 오류를 확인해 주세요.';if(!mapNames.length){$('buildMapSelect').replaceChildren(new Option('맵 목록을 불러올 수 없습니다',''));$('buildMapSelect').disabled=true;}}
+    if(!names.length)throw Error('N열에서 맵이름을 찾지 못했습니다.');mapOptions(names);saveJSON(MAP_KEY,names);mapStatus();
+  }catch(error){console.warn('빌드빙고 맵 목록 로드 실패:',error);mapStatus(mapNames.length?'시트 갱신에 실패하여 이전 맵 목록을 표시합니다. 새로고침으로 다시 시도하세요.':'맵 목록을 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.');if(!mapNames.length){mapOptions([]);closeMapSuggestions();}}
   finally{mapsLoading=false;$('retryMaps').disabled=false;}
 }
 function loadMapsJSONP(){return new Promise((resolve,reject)=>{
@@ -201,7 +215,18 @@ document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>$(b
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();}}));
 $('settingsForm').addEventListener('change',updateFormHelp);$('buildConditions').addEventListener('input',updateFormHelp);
 $('resetBuildSettings').onclick=()=>fillSettings(DEFAULTS);$('retryMaps').onclick=loadMaps;
-$('buildMapSelect').onchange=event=>{const name=event.target.value;if(name&&!selectedMaps.includes(name)){selectedMaps.push(name);renderMapChips();}event.target.value='';};
+$('buildMapSelect').oninput=renderMapSuggestions;
+$('buildMapSelect').onfocus=renderMapSuggestions;
+$('buildMapSelect').onkeydown=event=>{
+  if(event.isComposing)return;
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if($('mapSuggestions').hidden)renderMapSuggestions();highlightMap(mapSuggestionIndex+(event.key==='ArrowDown'?1:mapSuggestionIndex<0?0:-1));}
+  else if(event.key==='Enter'){event.preventDefault();const name=mapMatches[mapSuggestionIndex>=0?mapSuggestionIndex:0];if(!$('mapSuggestions').hidden&&name)chooseMap(name);}
+  else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeMapSuggestions();}
+};
+$('toggleMapSuggestions').onclick=()=>{if($('mapSuggestions').hidden){$('buildMapSelect').focus();renderMapSuggestions();}else closeMapSuggestions();};
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.map-combobox'))closeMapSuggestions();});
+$('mapCombobox').addEventListener('focusout',()=>setTimeout(()=>{if(!$('mapCombobox').contains(document.activeElement))closeMapSuggestions();},0));
+$('settingsDialog').addEventListener('close',closeMapSuggestions);
 $('settingsForm').onsubmit=async event=>{
   event.preventDefault();$('settingsError').textContent='';
   try{requireWritable();const values=new FormData(event.currentTarget);const settings={teams:Number($('buildTeamCount').value),mode:values.get('buildMode'),size:Number(values.get('buildSize')),races:values.getAll('buildRace'),maps:[...selectedMaps],conditions:$('buildConditions').value.trim()};const next=newGame(settings);await replaceGame(next);$('settingsDialog').close();feedback('새 빙고판을 만들었습니다. 각 칸을 클릭해 선택하세요.');}
