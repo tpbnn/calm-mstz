@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>빙고조건 메모장</title><link rel="icon" href="./favicon.png"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css"><link rel="stylesheet" href="./build-bingo.css?v=room5"></head>
+<body class="notes-view">
+<main class="notes-layout">
+  <header class="notes-header"><div><span class="build-eyebrow">BUILD BINGO</span><h1>빙고조건 메모장</h1></div><button id="copyNotes" type="button" class="notes-copy">전체 복사</button></header>
+  <p class="notes-warning" role="note">⚠ 이 메모는 현재 브라우저에만 저장됩니다. 다른 기기·브라우저·참가자와 공유되지 않으며, 브라우저 데이터를 삭제하면 사라집니다.</p>
+  <label for="notesText">빙고조건을 미리 정리해 두세요.</label>
+  <textarea id="notesText" maxlength="100000" placeholder="예:&#10;2배럭 마린 러시, 노가스 더블, 4드론 러시&#10;&#10;정리한 내용을 복사해 빙고조건 입력란에 붙여넣으세요." spellcheck="false"></textarea>
+  <footer><span id="notesSaveStatus" role="status" aria-live="polite">입력하면 자동 저장됩니다.</span><span id="notesCount">0자</span></footer>
+</main>
+<script type="module" src="./build-bingo-notes.mjs?v=room5"></script>
+</body></html>

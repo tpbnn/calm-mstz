@@ -1,4 +1,4 @@
-import {COLORS,MODES,DEFAULTS,makeGame,nextOwner,winningLines,conditionsOf,mapsFromCSV} from './build-bingo-core.mjs?v=single4';
+import {COLORS,MODES,DEFAULTS,makeGame,nextOwner,winningLines,conditionsOf,mapsFromCSV} from './build-bingo-core.mjs?v=room5';
 
 const $=id=>document.getElementById(id);
 const LOCAL_KEY='build-bingo-state-v1', MAP_KEY='build-bingo-maps-v2';
@@ -73,7 +73,7 @@ function render(){
   const visibleBoards=boardEntries().filter(([key])=>settings.mode!=='versus'||Number(key)===activeTeam-1);
   const panels=visibleBoards.map(([key,board])=>{
     const panel=element('section','build-board-panel'),head=element('div','build-board-head'),grid=element('div','build-grid');
-    grid.dataset.size=settings.size;grid.style.gridTemplateColumns=`repeat(${settings.size},minmax(0,1fr))`;grid.setAttribute('role','group');
+    grid.dataset.size=settings.size;grid.style.gridTemplateColumns=`repeat(${settings.size},minmax(0,1fr))`;grid.style.gridTemplateRows=`repeat(${settings.size},minmax(0,1fr))`;grid.setAttribute('role','group');
     const label=settings.mode==='versus'?`${Number(key)+1}팀 빙고판`:'공용 빙고판';grid.setAttribute('aria-label',label);head.append(element('h3','',label));
     const winSet=new Set();let scoreText='';
     if(settings.mode==='coop'){const lines=winningLines(board.owners,settings.size);lines.flat().forEach(i=>winSet.add(i));scoreText=`${lines.length} 빙고`;}
@@ -203,11 +203,12 @@ async function attachRoom(code,initial){
     }catch(error){report(error);}
   });
 }
-async function createRoom(){
-  requireWritable();if(!game){openSettings();feedback('먼저 빙고 설정을 적용한 뒤 새 방을 만들어 주세요.');return;}
+async function createRoom(candidate=game){
+  requireWritable();if(!candidate){openSettings();return;}
+  const roomGame=structuredClone(candidate);
   const typed=$('roomId').value.trim();let code=roomCode(typed||Math.random().toString(36).slice(2,8));busy(true);status('','방을 만드는 중…');
   try{
-    const api=await firebase();const result=await api.runTransaction(api.ref(api.db,`rooms/build_${code}`),current=>current?undefined:{kind:'build-bingo',game:structuredClone(game)}, {applyLocally:false});
+    const api=await firebase();const result=await api.runTransaction(api.ref(api.db,`rooms/build_${code}`),current=>current?undefined:{kind:'build-bingo',game:roomGame}, {applyLocally:false});
     if(!result.committed)throw Error('이미 사용 중인 방 코드입니다. 참여하거나 다른 코드를 입력해 주세요.');
     await attachRoom(code,result.snapshot.val().game);feedback('새 방을 만들었습니다. 링크를 공유해 함께 편집하세요.');
   }catch(error){status('missing','방 생성 실패');throw error;}finally{busy(false);}
@@ -224,9 +225,11 @@ async function resetRoom(){
 }
 async function copyLink(){if(!roomId)throw Error('먼저 방을 만들거나 참여해 주세요.');const url=new URL(location.href);url.searchParams.set('room',roomId);url.searchParams.delete('view');try{await navigator.clipboard.writeText(url.href);feedback('참여 링크를 복사했습니다.');}catch{prompt('아래 링크를 복사하세요.',url.href);}}
 function openPopup(){const url=new URL(location.href);url.searchParams.set('view','broadcast');if(roomId)url.searchParams.set('room',roomId);else url.searchParams.delete('room');const win=window.open(url.href,'buildBingoBroadcast',`popup=yes,width=1000,height=900,left=${Math.max(0,Math.round(screenX+(outerWidth-1000)/2))},top=${Math.max(0,Math.round(screenY+(outerHeight-900)/2))},resizable=yes,scrollbars=yes`);if(!win)feedback('팝업이 차단되었습니다. 이 사이트의 팝업을 허용해 주세요.',true);}
+function openNotes(){const url=new URL('./build-bingo-notes.html',location.href);if(document.body.dataset.theme==='dark')url.searchParams.set('theme','dark');const win=window.open(url.href,'buildBingoNotepad',`popup=yes,width=620,height=700,left=${Math.max(0,Math.round(screenX+(outerWidth-620)/2))},top=${Math.max(0,Math.round(screenY+(outerHeight-700)/2))},resizable=yes,scrollbars=yes`);if(win)win.focus();else $('settingsError').textContent='메모장 팝업이 차단되었습니다. 이 사이트의 팝업을 허용해 주세요.';}
 
 $('openSettings').onclick=openSettings;$('emptySettings').onclick=openSettings;
-$('openBuildPopup').onclick=openPopup;$('newRoomBtn').onclick=run(createRoom);$('joinRoomBtn').onclick=run(joinRoom);$('copyLinkBtn').onclick=run(copyLink);$('resetRoomTop').onclick=run(resetRoom);
+$('openNotes').onclick=openNotes;
+$('openBuildPopup').onclick=openPopup;$('newRoomBtn').onclick=run(()=>createRoom());$('joinRoomBtn').onclick=run(joinRoom);$('copyLinkBtn').onclick=run(copyLink);$('resetRoomTop').onclick=run(resetRoom);
 $('activeTeam').onchange=event=>{activeTeam=Number(event.target.value);saveJSON('build-bingo-active-team-v1',activeTeam);channel?.postMessage({type:'team-change',team:activeTeam});render();};
 $('clearBuildMarks').onclick=run(async()=>{requireWritable();if(!game)return;if(!confirm('모든 판의 선택 표시를 해제할까요?'))return;const changes={};for(const [key]of boardEntries())changes[`boards/${key}/owners`]=Array(game.settings.size**2).fill(0);await patchGame(changes);feedback('선택 표시를 모두 해제했습니다.');});
 document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>$(button.dataset.close).close());
@@ -247,12 +250,14 @@ $('mapCombobox').addEventListener('focusout',()=>setTimeout(()=>{if(!$('mapCombo
 $('settingsDialog').addEventListener('close',closeMapSuggestions);
 $('settingsForm').onsubmit=async event=>{
   event.preventDefault();$('settingsError').textContent='';
-  try{requireWritable();const values=new FormData(event.currentTarget);const settings={teams:Number($('buildTeamCount').value),mode:values.get('buildMode'),size:Number(values.get('buildSize')),races:values.getAll('buildRace'),raceMode:values.get('buildRaceMode')||'all',maps:[...selectedMaps],conditions:$('buildConditions').value.trim()};const next=newGame(settings);await replaceGame(next);$('settingsDialog').close();feedback('새 빙고판을 만들었습니다. 각 칸을 클릭해 선택하세요.');}
+  try{requireWritable();const values=new FormData(event.currentTarget);const settings={teams:Number($('buildTeamCount').value),mode:values.get('buildMode'),size:Number(values.get('buildSize')),races:values.getAll('buildRace'),raceMode:values.get('buildRaceMode')||'all',maps:[...selectedMaps],conditions:$('buildConditions').value.trim()};const next=newGame(settings);
+    if(roomId){const task=replaceGame(next);busy(true);try{await task;}finally{busy(false);}}else await createRoom(next);
+    $('settingsDialog').close();feedback('방 설정을 적용했습니다. 링크를 공유해 함께 편집하세요.');}
   catch(error){$('settingsError').textContent=error.message;}
 };
 $('cellForm').onsubmit=async event=>{
   event.preventDefault();$('cellError').textContent='';
-  try{if(!editing||editing.room!==roomId)throw Error('방이 바뀌었습니다. 수정창을 다시 열어 주세요.');const condition=$('cellCondition').value.trim();if(!condition)throw Error('빙고조건을 입력해 주세요.');const values=new FormData(event.currentTarget);await patchGame({[`boards/${editing.key}/cells/${editing.index}`]:{condition,races:values.getAll('cellRace'),map:$('cellMap').value.trim()}},editing.generation);$('cellDialog').close();feedback('빙고 칸을 수정했습니다.');}
+  try{if(!editing||editing.room!==roomId)throw Error('방이 바뀌었습니다. 수정창을 다시 열어 주세요.');const condition=$('cellCondition').value.trim();const values=new FormData(event.currentTarget);await patchGame({[`boards/${editing.key}/cells/${editing.index}`]:{condition,races:values.getAll('cellRace'),map:$('cellMap').value.trim()}},editing.generation);$('cellDialog').close();feedback('빙고 칸을 수정했습니다.');}
   catch(error){$('cellError').textContent=error.message;}
 };
 window.toggleMobileMenu=()=>$('mobileMenu').classList.toggle('show');
