@@ -1,11 +1,12 @@
 export const COLORS = ['#2563eb','#ef4444','#16a34a','#9333ea','#ea580c','#db2777','#0891b2','#a16207'];
 export const MODES = {coop:'협동모드', versus:'대결모드', territory:'고지전'};
-export const DEFAULTS = {teams:2, mode:'coop', size:4, races:[], maps:[], conditions:''};
+export const DEFAULTS = {teams:2, mode:'coop', size:4, races:[], raceMode:'all', maps:[], conditions:''};
 export function conditionsOf(text) { return String(text).split(/[,，]/).map(s=>s.trim()).filter(Boolean); }
 export function validate(settings) {
   if (!Number.isInteger(settings.teams)||settings.teams<1||settings.teams>8) throw Error('팀 수를 선택해 주세요.');
   if (!Object.hasOwn(MODES,settings.mode)) throw Error('진행 모드를 선택해 주세요.');
   if (![3,4,5,6].includes(settings.size)) throw Error('빙고판 크기를 선택해 주세요.');
+  if (settings.raceMode!==undefined&&!['single','all'].includes(settings.raceMode)) throw Error('종족 표시 방식을 선택해 주세요.');
   if (!conditionsOf(settings.conditions).length) throw Error('빙고조건을 한 개 이상 입력해 주세요.');
   if (settings.conditions.length>30000) throw Error('빙고조건은 총 30,000자 이내로 입력해 주세요.');
 }
@@ -14,13 +15,13 @@ export function shuffle(values,random=Math.random) {
 }
 export function makeGame(settings,random=Math.random) {
   validate(settings);
-  const cfg={...settings,races:[...settings.races],maps:[...settings.maps]};
+  const cfg={...settings,raceMode:settings.raceMode||'all',races:[...settings.races],maps:[...settings.maps]};
   const pool=conditionsOf(cfg.conditions),count=cfg.size**2;
   const boards={};
   for(let b=0;b<(cfg.mode==='versus'?cfg.teams:1);b++) {
     const values=Array.from({length:count},(_,i)=>pool[i%pool.length]);
     const arranged=cfg.mode==='versus'?shuffle(values,random):values;
-    boards[b]={cells:arranged.map(condition=>({condition,races:[...cfg.races],map:cfg.maps.length?cfg.maps[Math.floor(random()*cfg.maps.length)]:''})),owners:Array(count).fill(0)};
+    boards[b]={cells:arranged.map(condition=>({condition,races:cfg.raceMode==='single'&&cfg.races.length?[cfg.races[Math.floor(random()*cfg.races.length)]]:[...cfg.races],map:cfg.maps.length?cfg.maps[Math.floor(random()*cfg.maps.length)]:''})),owners:Array(count).fill(0)};
   }
   return {version:1,settings:cfg,boards};
 }

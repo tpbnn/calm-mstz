@@ -1,13 +1,25 @@
-import {COLORS,MODES,DEFAULTS,makeGame,nextOwner,winningLines,conditionsOf,mapsFromCSV} from './build-bingo-core.mjs?v=maps2';
+import {COLORS,MODES,DEFAULTS,makeGame,nextOwner,winningLines,conditionsOf,mapsFromCSV} from './build-bingo-core.mjs?v=single4';
 
 const $=id=>document.getElementById(id);
 const LOCAL_KEY='build-bingo-state-v1', MAP_KEY='build-bingo-maps-v2';
 const SHEET='1jjguKLQE4dI76DBIbEw4ppxG26Ld8Eq7_cvbqFYU7Yo', GID='86312884';
 const query=new URLSearchParams(location.search), popup=query.get('view')==='broadcast';
-let game=null,activeTeam=1,roomId='',remote=null,pending=false,online=false;
+let game=null,activeTeam=Math.max(1,Number(readJSON('build-bingo-active-team-v1',1))||1),roomId='',remote=null,pending=false,online=false;
 let unsubscribe=null,connectedUnsubscribe=null,presenceUnsubscribe=null,presenceRef=null,disconnectTask=null;
 let selectedMaps=[],mapNames=[],editing=null,mapsLoading=false,connectionSerial=0;
 let mapMatches=[],mapSuggestionIndex=-1;
+let conditionFrame=0;
+const boardResizeObserver=new ResizeObserver(scheduleConditionFit);
+function scheduleConditionFit(){cancelAnimationFrame(conditionFrame);conditionFrame=requestAnimationFrame(fitConditions);}
+function fitConditions(){
+  const measurements=[...document.querySelectorAll('.build-cell')].map(cell=>{
+    const condition=cell.querySelector('.build-cell-condition'),meta=cell.querySelector('.build-cell-meta'),style=getComputedStyle(cell),textStyle=getComputedStyle(condition);
+    const gap=Number.parseFloat(style.rowGap)||0,available=cell.clientHeight-(Number.parseFloat(style.paddingTop)||0)-(Number.parseFloat(style.paddingBottom)||0)-(meta.hidden?0:meta.getBoundingClientRect().height+gap);
+    const lineHeight=Number.parseFloat(textStyle.lineHeight)||Number.parseFloat(textStyle.fontSize)*1.35;
+    return {condition,lines:Math.max(1,Math.floor((available+0.5)/lineHeight))};
+  });
+  for(const {condition,lines} of measurements)condition.style.setProperty('--condition-lines',String(lines));
+}
 const pageUid=globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
 const channel='BroadcastChannel' in window?new BroadcastChannel('build-bingo-sync-v1'):null;
 const RACE_NAMES={T:'테란',Z:'저그',P:'프로토스'};
@@ -46,17 +58,20 @@ function run(fn){return (...args)=>Promise.resolve().then(()=>fn(...args)).catch
 
 function render(){
   $('buildTooltip').hidden=true;
+  boardResizeObserver.disconnect();
   const settings=game?.settings||DEFAULTS;
   activeTeam=Math.min(Math.max(1,activeTeam),settings.teams);
   $('activeTeam').replaceChildren(...Array.from({length:settings.teams},(_,i)=>new Option(`${i+1}팀`,String(i+1))));$('activeTeam').value=String(activeTeam);
   $('activeTeam').disabled=settings.mode==='territory';
   $('activeTeam').title=settings.mode==='territory'?'고지전은 클릭할 때마다 팀이 순환합니다.':'';
+  document.body.dataset.buildMode=settings.mode;
   $('teamLegend').replaceChildren(...Array.from({length:settings.teams},(_,i)=>{const pill=element('span','team-key');pill.style.setProperty('--team',COLORS[i]);pill.append(element('span','team-dot'),element('span','',`${i+1}팀`));return pill;}));
   if(!game){$('modeBadge').textContent='설정 전';$('boardDescription').textContent='설정에서 모드와 조건을 입력해 빙고판을 만들어 주세요.';$('buildBoards').replaceChildren();const empty=element('div','build-empty');empty.append(element('span','','▦'),element('h3','','오늘의 빌드를 채워보세요'),element('p','','조건을 입력하면 나만의 빙고판이 완성됩니다.'));const btn=element('button','btn-primary','빙고 설정하기');btn.type='button';btn.onclick=openSettings;empty.append(btn);$('buildBoards').append(empty);return;}
   $('modeBadge').textContent=MODES[settings.mode];
-  const guide={coop:'선택한 팀 색으로 표시하며, 모든 팀의 선택을 합쳐 빙고를 완성합니다.',versus:'각 팀의 판을 클릭해 선택하거나 취소합니다.',territory:`클릭 순서: 미선택 → ${Array.from({length:settings.teams},(_,i)=>`${i+1}팀`).join(' → ')} → 미선택`};
+  const guide={coop:'선택한 팀 색으로 표시하며, 모든 팀의 선택을 합쳐 빙고를 완성합니다.',versus:'선택 팀을 바꾸면 해당 팀의 빙고판으로 전환됩니다.',territory:`클릭 순서: 미선택 → ${Array.from({length:settings.teams},(_,i)=>`${i+1}팀`).join(' → ')} → 미선택`};
   $('boardDescription').textContent=`${settings.size} × ${settings.size} · ${settings.teams}팀 · ${guide[settings.mode]}`;
-  const panels=boardEntries().map(([key,board])=>{
+  const visibleBoards=boardEntries().filter(([key])=>settings.mode!=='versus'||Number(key)===activeTeam-1);
+  const panels=visibleBoards.map(([key,board])=>{
     const panel=element('section','build-board-panel'),head=element('div','build-board-head'),grid=element('div','build-grid');
     grid.dataset.size=settings.size;grid.style.gridTemplateColumns=`repeat(${settings.size},minmax(0,1fr))`;grid.setAttribute('role','group');
     const label=settings.mode==='versus'?`${Number(key)+1}팀 빙고판`:'공용 빙고판';grid.setAttribute('aria-label',label);head.append(element('h3','',label));
@@ -73,6 +88,7 @@ function render(){
       if(winSet.has(i))cell.classList.add('winning');
       const edit=element('button','build-cell-edit');edit.type='button';edit.innerHTML=EDIT_ICON;edit.setAttribute('aria-label',`${i+1}번 칸 수정`);edit.title='수정';edit.onclick=e=>{e.stopPropagation();openCell(key,i);};edit.onkeydown=e=>e.stopPropagation();
       const meta=element('div','build-cell-meta');meta.append(element('span','build-cell-races',(Array.isArray(data.races)?data.races:[]).filter(r=>RACE_NAMES[r]).map(r=>`(${r})`).join(' ')),element('span','build-cell-map',data.map||''));
+      meta.hidden=!meta.textContent;
       const condition=element('div','build-cell-condition',data.condition||'조건 없음');
       cell.append(edit,meta,condition);cell.onclick=run(()=>clickCell(key,i));cell.onkeydown=run(event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();return clickCell(key,i);}});
       cell.addEventListener('pointerenter',()=>showTooltip(cell,data));cell.addEventListener('focus',()=>showTooltip(cell,data));cell.addEventListener('pointerleave',hideTooltip);cell.addEventListener('blur',hideTooltip);
@@ -81,6 +97,7 @@ function render(){
     panel.append(head,grid);return panel;
   });
   $('buildBoards').replaceChildren(...panels);
+  document.querySelectorAll('.build-grid').forEach(grid=>boardResizeObserver.observe(grid));scheduleConditionFit();
 }
 function showTooltip(cell,data){
   const tip=$('buildTooltip');tip.textContent=[(data.races||[]).map(r=>RACE_NAMES[r]||r).join(' / '),data.map,data.condition].filter(Boolean).join('\n');tip.hidden=false;
@@ -104,9 +121,10 @@ async function clickCell(key,index){
 
 function fillSettings(settings){
   $('buildTeamCount').value=settings.teams;document.querySelector(`[name="buildMode"][value="${settings.mode}"]`).checked=true;document.querySelector(`[name="buildSize"][value="${settings.size}"]`).checked=true;
-  document.querySelectorAll('[name="buildRace"]').forEach(input=>input.checked=(settings.races||[]).includes(input.value));selectedMaps=[...(settings.maps||[])];$('buildConditions').value=settings.conditions||'';$('buildMapSelect').value='';closeMapSuggestions();renderMapChips();updateFormHelp();$('settingsError').textContent='';
+  document.querySelectorAll('[name="buildRace"]').forEach(input=>input.checked=(settings.races||[]).includes(input.value));document.querySelector(`[name="buildRaceMode"][value="${settings.raceMode==='single'?'single':'all'}"]`).checked=true;selectedMaps=[...(settings.maps||[])];$('buildConditions').value=settings.conditions||'';$('buildMapSelect').value='';closeMapSuggestions();renderMapChips();updateFormHelp();$('settingsError').textContent='';
 }
-function openSettings(){fillSettings(game?.settings||DEFAULTS);$('settingsDialog').showModal();if(!mapNames.length&&!mapsLoading)loadMaps();}
+function openDialog(id){document.documentElement.classList.add('build-modal-open');const dialog=$(id);dialog.showModal();dialog.scrollTop=0;dialog.querySelector('[data-close]')?.focus({preventScroll:true});}
+function openSettings(){fillSettings(game?.settings||DEFAULTS);openDialog('settingsDialog');if(!mapNames.length&&!mapsLoading)loadMaps();}
 function updateFormHelp(){const mode=document.querySelector('[name="buildMode"]:checked')?.value;$('modeHelp').textContent={coop:'하나의 빙고판을 모든 팀이 함께 완성합니다.',versus:'팀마다 각자의 빙고판을 사용합니다.',territory:'하나의 빙고판에서 클릭마다 팀 색상이 순서대로 바뀝니다.'}[mode];const count=conditionsOf($('buildConditions').value).length,size=Number(document.querySelector('[name="buildSize"]:checked')?.value||4);$('conditionCount').textContent=`조건 ${count}개 / ${size**2}칸 · 쉼표로 구분해 입력하세요. 부족한 조건은 반복 배치합니다.`;}
 function renderMapChips(){$('selectedMaps').replaceChildren(...selectedMaps.map(name=>{const chip=element('span','map-chip');chip.append(element('span','',name));const close=element('button','','×');close.type='button';close.setAttribute('aria-label',`${name} 선택 취소`);close.onclick=()=>{selectedMaps=selectedMaps.filter(map=>map!==name);renderMapChips();if(!$('mapSuggestions').hidden)renderMapSuggestions();};chip.append(close);return chip;}));}
 function closeMapSuggestions(){$('mapSuggestions').hidden=true;$('buildMapSelect').setAttribute('aria-expanded','false');$('buildMapSelect').removeAttribute('aria-activedescendant');mapSuggestionIndex=-1;}
@@ -154,7 +172,7 @@ function loadMapsJSONP(){return new Promise((resolve,reject)=>{
 });}
 function openCell(key,index){
   const cell=game?.boards?.[key]?.cells?.[index];if(!cell)return;editing={key,index,generation:gameToken(),room:roomId};
-  $('cellHeading').textContent=`${Number(index)+1}번 칸 수정`;$('cellMap').value=cell.map||'';$('cellCondition').value=cell.condition||'';document.querySelectorAll('[name="cellRace"]').forEach(input=>input.checked=(cell.races||[]).includes(input.value));$('cellError').textContent='';$('cellDialog').showModal();
+  $('cellHeading').textContent=`${Number(index)+1}번 칸 수정`;$('cellMap').value=cell.map||'';$('cellCondition').value=cell.condition||'';document.querySelectorAll('[name="cellRace"]').forEach(input=>input.checked=(cell.races||[]).includes(input.value));$('cellError').textContent='';openDialog('cellDialog');
 }
 
 async function firebase(){
@@ -209,10 +227,10 @@ function openPopup(){const url=new URL(location.href);url.searchParams.set('view
 
 $('openSettings').onclick=openSettings;$('emptySettings').onclick=openSettings;
 $('openBuildPopup').onclick=openPopup;$('newRoomBtn').onclick=run(createRoom);$('joinRoomBtn').onclick=run(joinRoom);$('copyLinkBtn').onclick=run(copyLink);$('resetRoomTop').onclick=run(resetRoom);
-$('activeTeam').onchange=event=>{activeTeam=Number(event.target.value);};
+$('activeTeam').onchange=event=>{activeTeam=Number(event.target.value);saveJSON('build-bingo-active-team-v1',activeTeam);channel?.postMessage({type:'team-change',team:activeTeam});render();};
 $('clearBuildMarks').onclick=run(async()=>{requireWritable();if(!game)return;if(!confirm('모든 판의 선택 표시를 해제할까요?'))return;const changes={};for(const [key]of boardEntries())changes[`boards/${key}/owners`]=Array(game.settings.size**2).fill(0);await patchGame(changes);feedback('선택 표시를 모두 해제했습니다.');});
 document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>$(button.dataset.close).close());
-document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();}}));
+document.querySelectorAll('dialog').forEach(dialog=>{dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))document.documentElement.classList.remove('build-modal-open');});dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();}});});
 $('settingsForm').addEventListener('change',updateFormHelp);$('buildConditions').addEventListener('input',updateFormHelp);
 $('resetBuildSettings').onclick=()=>fillSettings(DEFAULTS);$('retryMaps').onclick=loadMaps;
 $('buildMapSelect').oninput=renderMapSuggestions;
@@ -229,7 +247,7 @@ $('mapCombobox').addEventListener('focusout',()=>setTimeout(()=>{if(!$('mapCombo
 $('settingsDialog').addEventListener('close',closeMapSuggestions);
 $('settingsForm').onsubmit=async event=>{
   event.preventDefault();$('settingsError').textContent='';
-  try{requireWritable();const values=new FormData(event.currentTarget);const settings={teams:Number($('buildTeamCount').value),mode:values.get('buildMode'),size:Number(values.get('buildSize')),races:values.getAll('buildRace'),maps:[...selectedMaps],conditions:$('buildConditions').value.trim()};const next=newGame(settings);await replaceGame(next);$('settingsDialog').close();feedback('새 빙고판을 만들었습니다. 각 칸을 클릭해 선택하세요.');}
+  try{requireWritable();const values=new FormData(event.currentTarget);const settings={teams:Number($('buildTeamCount').value),mode:values.get('buildMode'),size:Number(values.get('buildSize')),races:values.getAll('buildRace'),raceMode:values.get('buildRaceMode')||'all',maps:[...selectedMaps],conditions:$('buildConditions').value.trim()};const next=newGame(settings);await replaceGame(next);$('settingsDialog').close();feedback('새 빙고판을 만들었습니다. 각 칸을 클릭해 선택하세요.');}
   catch(error){$('settingsError').textContent=error.message;}
 };
 $('cellForm').onsubmit=async event=>{
@@ -239,8 +257,9 @@ $('cellForm').onsubmit=async event=>{
 };
 window.toggleMobileMenu=()=>$('mobileMenu').classList.toggle('show');
 function syncLocal(){if(!roomId&&!pending){const current=readJSON(LOCAL_KEY,null);game=goodGame(current)?current:null;render();}}
-channel?.addEventListener('message',event=>{if(event.data?.type==='local-change')syncLocal();});window.addEventListener('storage',event=>{if(event.key===LOCAL_KEY)syncLocal();});
+channel?.addEventListener('message',event=>{if(event.data?.type==='local-change')syncLocal();else if(event.data?.type==='team-change'){activeTeam=Math.max(1,Number(event.data.team)||1);render();}});window.addEventListener('storage',event=>{if(event.key===LOCAL_KEY)syncLocal();else if(event.key==='build-bingo-active-team-v1'){activeTeam=Math.max(1,Number(readJSON('build-bingo-active-team-v1',1))||1);render();}});
 window.addEventListener('resize',hideTooltip);window.addEventListener('scroll',hideTooltip,true);
+document.fonts?.ready.then(scheduleConditionFit);
 const prefs=readJSON('build-bingo-view-v1',{scale:720,theme:'light'});const scale=Number.isFinite(Number(prefs.scale))?Math.max(300,Math.min(1200,Number(prefs.scale))):720;document.documentElement.style.setProperty('--build-scale',`${scale}px`);$('buildScale').value=String(scale);$('buildScaleValue').value=`${scale}px`;
 function applyTheme(theme){document.body.dataset.theme=theme;$('toggleTheme').textContent=theme==='dark'?'☀ 라이트모드':'☾ 다크모드';$('toggleTheme').setAttribute('aria-pressed',String(theme==='dark'));}
 function saveView(){saveJSON('build-bingo-view-v1',{scale:Number($('buildScale').value),theme:document.body.dataset.theme});}

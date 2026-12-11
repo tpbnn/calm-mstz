@@ -53,3 +53,29 @@ body.build-popup[data-theme="dark"] .map-suggestion:hover,body.build-popup[data-
   body.build-popup .team-key{font-size:9px;padding:3px 5px}
   body.build-popup .build-board-panel{padding:9px}
 }
+/* Shared typography, single-board view and lightweight dialogs. */
+html,body,button,input,select,textarea,dialog{font-family:'Pretendard',sans-serif}
+html{scrollbar-gutter:stable}
+html.build-modal-open{overflow:hidden!important}
+.build-dialog{overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:auto;scrollbar-gutter:stable;box-shadow:0 16px 48px #0f172a30}
+.build-dialog::backdrop{backdrop-filter:none;background:#0f172a80}
+.race-mode-options{margin-bottom:8px}
+#openBuildPopup{color:#fff;background:linear-gradient(135deg,#047857,#0f766e);box-shadow:0 3px 10px #04785730}
+#openBuildPopup:hover{background:linear-gradient(135deg,#065f46,#115e59)}
+.build-boards{grid-template-columns:minmax(0,1fr)}
+.build-cell-meta[hidden]{display:none}
+.build-cell-meta{flex-shrink:0}
+.build-cell-condition{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--condition-lines,3);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-overflow:ellipsis;overflow:hidden;flex-shrink:0;max-width:100%}
+body.build-popup .build-toolbar{flex-direction:row;align-items:center;gap:10px}
+body.build-popup .build-toolbar-actions{display:flex;gap:5px;width:auto}
+body.build-popup .build-toolbar-actions label{font-size:11px}
+body.build-popup .build-toolbar-actions select{width:72px;padding:6px;border-radius:8px;font-size:12px}
+body.build-popup .build-toolbar-actions #clearBuildMarks{display:none}
+body.build-popup[data-build-mode="territory"] .build-toolbar-actions{display:none}
+body.build-popup[data-theme="dark"] #activeTeam{background:#222d42;color:#e2e8f0;border-color:#475569}
+@media(max-width:768px){
+  .build-grid{grid-auto-rows:110px}
+  .build-grid[data-size="5"]{grid-auto-rows:100px}
+  .build-grid[data-size="6"]{grid-auto-rows:90px}
+  .build-cell-condition{font-size:clamp(12px,2.8cqw,24px)}
+}
