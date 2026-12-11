@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캄몬 도구 모음 - 빌드빙고</title><link rel="icon" href="./favicon.png"><style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--text:#171923;--muted:#718096;--line:#e2e8f0;
+  --primary:#2563eb;--primary-dark:#1d4ed8;--danger:#dc2626;--success:#16a34a;
+  --gold:#f59e0b;--purple:#7c3aed;--shadow:0 10px 30px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}html{overflow-y:scroll}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}.hidden{display:none!important}
+.wrap{max-width:1500px;margin:0 auto;padding:28px 24px 60px}
+.top-tabs{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}.tab-btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--text);font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 6px 18px rgba(15,23,42,.05)}.tab-btn.active{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;border-color:transparent}
+.mobile-nav{display:none}.hamburger-btn{width:100%;height:48px;border:0;border-radius:14px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;font-size:16px;font-weight:1000}.mobile-menu{display:none;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}.mobile-menu.show{display:block}.mobile-menu a{display:block;padding:14px 16px;color:var(--text);text-decoration:none;font-weight:900;border-bottom:1px solid var(--line)}
+.hero{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;padding:28px;border-radius:24px;margin-bottom:20px;box-shadow:0 18px 40px rgba(37,99,235,.22);min-height:150px;display:flex;align-items:center;justify-content:space-between;gap:24px;overflow:hidden}.hero-title{display:flex;align-items:center;gap:14px;margin-bottom:8px}.hero-logo{width:48px;height:48px;object-fit:contain}.hero h1{margin:0;font-size:26px}.hero p{margin:0;font-size:16px;line-height:1.6;opacity:.92}.hero-image{width:140px;height:100px;object-fit:contain}
+.room-bar{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow-x:auto}.room-bar-title{flex:0 0 auto;padding:0 8px;font-size:14px;font-weight:1000;white-space:nowrap}.room-code-input{flex:0 1 180px;min-width:130px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;outline:none;font-weight:900}.room-action{flex:0 0 auto;min-height:42px;border-radius:12px;padding:10px 15px}.presence-badge{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:9px 11px;border-radius:999px;background:#f8fafc;color:#475569;font-size:13px;font-weight:900;white-space:nowrap}.presence-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#dbeafe,#dcfce7);border:1px solid #dbeafe}.room-status{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:9px 11px;border-radius:999px;background:#f8fafc;color:#64748b;font-size:12px;font-weight:900;white-space:nowrap}.status-dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.16)}.room-status.connected{color:#0f766e;background:#ecfdf5}.room-status.connected .status-dot{background:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.16)}.room-status.missing{color:#b45309;background:#fffbeb}.room-status.missing .status-dot{background:#f59e0b}.room-bar-spacer{flex:1 1 auto;min-width:4px}
+.workspace{display:grid;grid-template-columns:minmax(500px,1.35fr) minmax(360px,.65fr);gap:20px;align-items:start}.box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.broadcast-box{position:sticky;top:18px}.broadcast-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.broadcast-head h2,.panel-title{margin:0;font-size:20px}.broadcast-stage{padding:22px;border-radius:20px;background:linear-gradient(135deg,#eef4ff,#f3e8ff);border:1px solid #dbeafe}.stage-title{text-align:center;font-size:clamp(24px,3vw,42px);font-weight:1000;margin:0 0 16px;color:#312e81}.timer-display{display:flex;align-items:center;justify-content:center;gap:12px;font-variant-numeric:tabular-nums}.bingo-grid{display:grid;gap:8px;aspect-ratio:1}.cell{position:relative;min-width:0;min-height:0;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;padding:8%;text-align:center;font-weight:1000;font-size:clamp(18px,3.3vw,44px);overflow:hidden;word-break:keep-all;box-shadow:0 6px 14px rgba(15,23,42,.06);user-select:none}.cell.clickable{cursor:pointer}.cell.clickable:hover{transform:translateY(-2px)}.cell.marked{background:#006dff;color:#fff;border-color:#001328}.cell.bingo-line{border:7px solid #22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}.cell.territory{color:var(--claim-ink,#fff);background:var(--claim-color);border-color:var(--claim-color)}.cell.team-bingo{box-shadow:0 0 0 4px #fff,0 0 0 9px var(--claim-color),0 14px 28px rgba(15,23,42,.18)}
+.bingo-message{text-align:center;margin-top:16px;font-size:18px;font-weight:1000;color:#92400e;min-height:28px}.score-strip,.streak-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.score-pill,.streak-pill{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:900}.streak-pill strong{color:#dc2626}
+.editor{display:flex;flex-direction:column;gap:14px}.section{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}.section h3{margin:0 0 14px;font-size:16px}.label{display:block;margin:11px 0 7px;color:#475569;font-size:13px;font-weight:900}.help{color:var(--muted);font-size:13px;line-height:1.55}.error{color:var(--danger);font-size:13px;margin-top:8px}.ok{color:var(--success);font-size:13px;margin-top:8px}
+input,select{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 13px;background:#fff;outline:none}input:focus,select:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.12)}button{border:0;border-radius:14px;padding:11px 14px;font-weight:900;cursor:pointer}.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}.btn-success{background:var(--success);color:#fff}.btn-danger{background:#fee2e2;color:#991b1b}.btn-light{background:#eef2ff;color:#3730a3}.btn-gold{background:#fef3c7;color:#92400e}.btn-full{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 120px}.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.segmented{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr 1.35fr;
+  gap:6px;
+  padding:4px;
+  background:#eef2ff;
+  border-radius:14px;
+}
+
+.segmented button{
+  white-space:nowrap;
+}
+.segmented button{background:transparent;color:#64748b}.segmented button.active{background:#fff;color:#1e3a8a;box-shadow:0 3px 10px rgba(15,23,42,.08)}.segmented button.mode-active{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+.team-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}.team-btn{min-height:46px;color:#fff;border:3px solid transparent}.team-btn.active{border-color:#fff;outline:4px solid #facc15;outline-offset:1px;transform:translateY(-1px)}.team-setting{display:grid;grid-template-columns:1fr 150px;gap:8px;margin-top:8px}.current-team{margin-top:10px;padding:12px;border-radius:14px;text-align:center;font-weight:1000;color:var(--team-ink,#fff);background:var(--team-color,#ef4444)}
+.timer-box{padding:12px;border:1px solid #dbeafe;border-radius:14px;background:#f8fbff}.timer-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.timer-inputs label{font-size:12px;font-weight:900;color:#64748b}.timer-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.title-chicken{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.chicken-control{display:grid;grid-template-columns:44px 64px 44px;gap:5px}.chicken-output{display:grid;place-items:center;border:1px solid #f59e0b;border-radius:12px;background:#fffbeb;font-weight:1000}
+.edit-grid{display:grid;gap:6px;aspect-ratio:1}.edit-cell{border:1px solid var(--line);border-radius:10px;background:#f8fafc;overflow:hidden}.edit-cell input{height:100%;border:0;border-radius:0;background:transparent;text-align:center;font-size:18px;font-weight:900;padding:4px}.edit-cell.marked{background:#dbeafe}.edit-cell.territory{background:var(--claim-color);border-color:var(--claim-color)}.edit-cell.territory input{color:var(--claim-ink,#fff)}
+.history-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}.history-item{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;font-size:13px}.history-item strong{display:block;margin-bottom:3px}.footer{padding:28px 20px 40px;text-align:center;color:#94a3b8}.footer-links{display:flex;justify-content:center;gap:18px;margin-top:6px}.footer-icon img{height:32px;width:auto}
+
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-head h3{margin:0}.section-sub{margin:3px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.setting-grid .label{margin-top:0}
+.mode-apply{margin-top:10px;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.timer-target{margin-top:10px;padding-top:10px;border-top:1px solid #dbeafe}.timer-target-title{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;color:#475569;font-size:12px;font-weight:900}.timer-target-row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:7px}.timer-target-row input{text-align:center}
+.team-setting label{display:none}.territory-guide{margin:9px 0 0}
+.editor .section{scroll-margin-top:14px}.editor .section h3{font-size:15px}
+.edit-grid{margin-top:10px}.edit-cell{min-height:48px}.edit-cell input{font-size:16px}
+.history-meta{margin-top:4px;color:#94a3b8;font-size:11px}
+@media(max-width:520px){.timer-target-row{grid-template-columns:1fr 1fr}.timer-target-row button{grid-column:1/-1}.setting-grid{grid-template-columns:1fr 1fr}.editor{gap:9px}.section{border-radius:15px;padding:13px}.section h3{font-size:14px;margin-bottom:10px}.label{font-size:11px;margin:8px 0 5px}input,select{padding:10px 11px;border-radius:10px}.segmented{border-radius:10px}.segmented button{padding:9px 5px;font-size:12px}.team-btn{min-height:42px}.current-team{padding:10px;font-size:13px}.edit-cell{min-height:43px}.history-list{max-height:190px}}
+
+@media(max-width:1100px){.workspace{grid-template-columns:1fr}.broadcast-box{position:static}.room-bar{flex-wrap:wrap;overflow:visible}.room-code-input{flex:1 1 220px}.room-bar-spacer{display:none}}
+@media(max-width:768px){.wrap{padding:16px 12px 40px}.top-tabs{display:none}.mobile-nav{display:block;margin-bottom:14px}.hero{padding:20px}.hero-image{display:none}.hero h1{font-size:22px}.room-bar{display:grid;grid-template-columns:1fr 1fr;padding:10px}.room-bar-title{grid-column:1/-1;padding:2px 4px}.room-code-input{grid-column:1/-1;width:100%}.room-action{width:100%;padding:10px 8px}.presence-badge,.room-status{justify-content:center}.workspace{gap:14px}.box,.section{padding:15px}.broadcast-stage{padding:12px}.title-chicken{grid-template-columns:1fr}.team-setting{grid-template-columns:1fr}.button-grid{grid-template-columns:1fr}.cell{border-radius:8px}.hero p{font-size:14px}}
+
+/* 화면 높이에 맞춘 빙고판 자동 크기 조절 */
+.broadcast-stage{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+}
+.broadcast-stage .stage-title,
+.broadcast-stage .bingo-message,
+.broadcast-stage .score-strip,
+.broadcast-stage .streak-strip{
+  width:100%;
+}
+.broadcast-stage .bingo-grid{
+  width:min(100%, 520px, max(300px, calc(100vh - 500px)));
+  height:auto;
+  flex:0 0 auto;
+  margin-inline:auto;
+}
+
+/* 메인 화면에서는 제목과 부가정보까지 포함해 한 화면 안에 들어오도록 제한 */
+.broadcast-box .broadcast-stage{
+  min-height:0;
+}
+.broadcast-box .bingo-grid{
+  max-width:280px;
+}
+
+/* 송출 새 창: 브라우저 안에 빙고판 전체가 항상 들어오도록 함 */
+body.broadcast-view{
+  overflow:hidden;
+  min-height:100vh;
+}
+body.broadcast-view .wrap{
+  width:100%;
+  max-width:none;
+  height:100vh;
+  padding:0;
+  margin:0;
+}
+body.broadcast-view .workspace{
+  display:block;
+  width:100%;
+  height:100vh;
+}
+body.broadcast-view .broadcast-box{
+  position:static;
+  width:100%;
+  height:100vh;
+  padding:10px;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  overflow:hidden;
+}
+body.broadcast-view .broadcast-head{
+  display:none;
+}
+body.broadcast-view .broadcast-stage{
+  width:100%;
+  height:100%;
+  padding:12px;
+  border-radius:0;
+  justify-content:center;
+  overflow:hidden;
+}
+body.broadcast-view .broadcast-stage .stage-title{
+  flex:0 0 auto;
+  margin-bottom:10px;
+  font-size:clamp(22px, 4vh, 42px);
+}
+body.broadcast-view .broadcast-stage .bingo-grid{
+  width:min(calc(100vw - 48px), calc(100vh - 190px), 620px);
+  max-width:none;
+  max-height:none;
+  margin:0 auto;
+}
+body.broadcast-view .broadcast-stage .bingo-message{
+  flex:0 0 auto;
+  min-height:20px;
+  margin-top:8px;
+  font-size:clamp(14px, 2.2vh, 20px);
+}
+body.broadcast-view .score-strip,
+body.broadcast-view .streak-strip{
+  justify-content:center;
+  margin-top:7px;
+}
+body.broadcast-view .footer{
+  display:none!important;
+}
+
+@media(max-width:1100px){
+  .broadcast-stage .bingo-grid{
+    width:min(100%, 520px, max(300px, calc(100vh - 390px)));
+  }
+}
+@media(max-width:768px){
+  .broadcast-stage .bingo-grid{
+    width:min(100%, 480px, max(260px, calc(100vh - 410px)));
+  }
+  body.broadcast-view .broadcast-stage .bingo-grid{
+    width:min(calc(100vw - 32px), calc(100vh - 165px), 560px);
+  }
+}
+
+
+/* 방 연결 후 한 화면 고정 레이아웃 */
+body.room-connected{
+  height:100vh;
+  overflow:hidden;
+}
+body.room-connected .wrap{
+  width:100%;
+  max-width:none;
+  height:100vh;
+  margin:0;
+  padding:0;
+}
+body.room-connected .top-tabs,
+body.room-connected .mobile-nav,
+body.room-connected .hero,
+body.room-connected .footer{
+  display:none!important;
+}
+body.room-connected .room-bar{
+  height:58px;
+  min-height:58px;
+  margin:0;
+  border-radius:0;
+  border-left:0;
+  border-right:0;
+  border-top:0;
+  padding:8px 18px;
+}
+body.room-connected .workspace{
+  height:calc(100vh - 58px);
+  grid-template-columns:minmax(0, 1.25fr) minmax(360px, .75fr);
+  gap:0;
+  overflow:hidden;
+}
+body.room-connected .broadcast-box{
+  position:static;
+  height:100%;
+  min-height:0;
+  border-radius:0;
+  border-top:0;
+  border-bottom:0;
+  border-left:0;
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+body.room-connected .broadcast-head{
+  flex:0 0 auto;
+  margin-bottom:8px;
+}
+body.room-connected .broadcast-stage{
+  flex:1 1 auto;
+  min-height:0;
+  padding:12px;
+  justify-content:center;
+  overflow:hidden;
+}
+body.room-connected .broadcast-stage .stage-title{
+  flex:0 0 auto;
+  margin-bottom:8px;
+  font-size:clamp(24px, 3.2vh, 38px);
+}
+body.room-connected .broadcast-stage .bingo-grid{
+  width:min(72vh, 68vw, 560px);
+  max-width:100%;
+  flex:0 1 auto;
+}
+body.room-connected .broadcast-stage .bingo-message{
+  margin-top:6px;
+  min-height:18px;
+  font-size:14px;
+}
+body.room-connected .editor{
+  height:100%;
+  min-height:0;
+  overflow-y:auto;
+  padding:14px;
+  border-left:1px solid var(--line);
+  background:var(--bg);
+  scrollbar-gutter:stable;
+}
+body.room-connected .editor .section{
+  padding:14px;
+  border-radius:14px;
+  box-shadow:none;
+}
+body.room-connected .editor .section h3{
+  margin-bottom:10px;
+}
+
+@media(max-width:1100px){
+  body.room-connected{
+    height:auto;
+    overflow:auto;
+  }
+  body.room-connected .wrap,
+  body.room-connected .workspace{
+    height:auto;
+  }
+  body.room-connected .workspace{
+    grid-template-columns:1fr;
+    overflow:visible;
+  }
+  body.room-connected .broadcast-box,
+  body.room-connected .editor{
+    height:auto;
+    overflow:visible;
+  }
+  body.room-connected .broadcast-stage .bingo-grid{
+    width:min(88vw, 520px);
+  }
+}
+
+/* 연결된 일반 화면의 빙고판 크기 강제 지정 */
+body.room-connected .broadcast-stage .bingo-grid{
+  width:440px !important;
+  height:440px !important;
+  max-width:440px !important;
+  flex:0 0 440px !important;
+}
+
+/* 새 창 빙고판 크기 */
+body.broadcast-view .broadcast-stage .bingo-grid{
+  width:520px !important;
+  height:520px !important;
+  max-width:calc(100vw - 40px) !important;
+  max-height:calc(100vh - 130px) !important;
+}
+
+/* 작은 화면에서는 화면 너비를 넘지 않게 처리 */
+@media(max-width:768px){
+  body.room-connected .broadcast-stage .bingo-grid{
+    width:min(88vw, 420px) !important;
+    height:auto !important;
+    max-width:min(88vw, 420px) !important;
+    flex:0 0 auto !important;
+  }
+}
+
+
+/* =========================================================
+   최종 크기 개선
+   - 기존 색상/카드 디자인 유지
+   - 새 방 생성/참여 후에도 화면 레이아웃 유지
+   - 새 방송용 코드의 크기와 비율을 기준으로 조정
+   ========================================================= */
+
+/* 방 연결 여부와 관계없이 동일한 화면 구조 유지 */
+body.room-connected{
+  height:auto !important;
+  min-height:100vh !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
+
+body.room-connected .wrap{
+  width:auto !important;
+  max-width:1500px !important;
+  height:auto !important;
+  margin:0 auto !important;
+  padding:28px 24px 60px !important;
+}
+
+body.room-connected .top-tabs{
+  display:flex !important;
+}
+
+body.room-connected .hero{
+  display:flex !important;
+}
+
+body.room-connected .footer{
+  display:block !important;
+}
+
+body.room-connected .room-bar{
+  height:auto !important;
+  min-height:0 !important;
+  margin-bottom:18px !important;
+  padding:10px 14px !important;
+  border:1px solid var(--line) !important;
+  border-radius:18px !important;
+}
+
+/* 새 코드 기준 좌우 비율 */
+.workspace,
+body.room-connected .workspace{
+  display:grid !important;
+  grid-template-columns:minmax(420px,1.15fr) minmax(360px,.85fr) !important;
+  gap:20px !important;
+  height:auto !important;
+  min-height:0 !important;
+  overflow:visible !important;
+  align-items:start !important;
+}
+
+/* 왼쪽 방송 패널 크기 */
+.broadcast-box,
+body.room-connected .broadcast-box{
+  position:sticky !important;
+  top:18px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:20px !important;
+  border:1px solid var(--line) !important;
+  border-radius:20px !important;
+  overflow:visible !important;
+}
+
+/* 새 코드의 stage 비율 반영 */
+.broadcast-stage,
+body.room-connected .broadcast-stage{
+  width:100% !important;
+  min-height:clamp(520px,68vh,760px) !important;
+  padding:clamp(18px,2.4vw,32px) !important;
+  border-radius:clamp(20px,2.5vw,30px) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:hidden !important;
+}
+
+/* 제목 크기 */
+.broadcast-stage .stage-title,
+body.room-connected .broadcast-stage .stage-title{
+  width:fit-content !important;
+  max-width:86% !important;
+  flex:0 0 auto !important;
+  margin:0 auto clamp(14px,1.8vw,24px) !important;
+  font-size:clamp(26px,3.2vw,14px) !important;
+  line-height:1.05 !important;
+}
+
+/* 메인 빙고판: 새 코드처럼 stage 안에서 반응형 정사각형 */
+.broadcast-stage .bingo-grid,
+body.room-connected .broadcast-stage .bingo-grid{
+  width:min(100%,68vh,720px) !important;
+  height:auto !important;
+  max-width:720px !important;
+  max-height:none !important;
+  flex:0 0 auto !important;
+  margin:0 auto !important;
+  gap:clamp(7px,1vw,13px) !important;
+  aspect-ratio:1 !important;
+}
+
+/* 칸 크기와 글자 크기도 새 코드 비율 적용 */
+.broadcast-stage .cell{
+  border-radius:clamp(10px,1.3vw,17px) !important;
+  padding:7% !important;
+  font-size:clamp(20px,3vw,48px) !important;
+  line-height:1.08 !important;
+}
+
+/* 오른쪽 편집 영역 */
+.editor,
+body.room-connected .editor{
+  height:auto !important;
+  min-height:0 !important;
+  overflow:visible !important;
+  padding:0 !important;
+  border-left:0 !important;
+  background:transparent !important;
+  gap:18px !important;
+}
+
+/* 편집 카드: 새 코드의 섹션 간격과 입력 크기 반영 */
+.editor .section,
+body.room-connected .editor .section{
+  padding:20px !important;
+  border-radius:18px !important;
+  box-shadow:var(--shadow) !important;
+}
+
+.editor .section h3,
+body.room-connected .editor .section h3{
+  margin-bottom:12px !important;
+  font-size:17px !important;
+}
+
+.editor .label{
+  margin:10px 0 6px !important;
+  font-size:13px !important;
+}
+
+.editor input,
+.editor select{
+  min-height:42px !important;
+  padding:9px 11px !important;
+  border-radius:9px !important;
+}
+
+.editor button{
+  min-height:40px !important;
+  padding:0 13px !important;
+  border-radius:9px !important;
+}
+
+.editor .segmented{
+  width:min(100%,290px) !important;
+  padding:3px !important;
+  gap:0 !important;
+  border-radius:8px !important;
+}
+
+.editor .segmented button{
+  min-height:36px !important;
+  padding:0 10px !important;
+  border-radius:6px !important;
+}
+
+/* 직접 수정판: 새 코드 기준 최대 520px */
+.edit-grid{
+  width:min(100%,520px) !important;
+  margin:10px auto 0 !important;
+  gap:8px !important;
+}
+
+.edit-cell{
+  min-height:0 !important;
+  border-radius:8px !important;
+}
+
+.edit-cell input{
+  padding:10% !important;
+  font-size:clamp(15px,2.2vw,22px) !important;
+}
+
+/* 기존 room-connected 전용 강제 크기 규칙 무효화 */
+body.room-connected .broadcast-stage .bingo-grid{
+  flex-basis:auto !important;
+}
+
+/* 송출 새 창: 편집 화면 없이 빙고판만 중앙 표시 */
+body.broadcast-view{
+  width:100vw !important;
+  height:100vh !important;
+  min-height:100vh !important;
+  margin:0 !important;
+  overflow:hidden !important;
+  background:var(--bg) !important;
+}
+
+body.broadcast-view .wrap,
+body.broadcast-view .workspace,
+body.broadcast-view .broadcast-box,
+body.broadcast-view .broadcast-stage{
+  width:100% !important;
+  height:100% !important;
+  max-width:none !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  background:transparent !important;
+}
+
+body.broadcast-view .workspace{
+  display:grid !important;
+  place-items:center !important;
+}
+
+body.broadcast-view .broadcast-box{
+  display:grid !important;
+  place-items:center !important;
+}
+
+body.broadcast-view .broadcast-stage{
+  display:grid !important;
+  place-items:center !important;
+  overflow:hidden !important;
+}
+
+body.broadcast-view .broadcast-head,
+body.broadcast-view .stage-title,
+body.broadcast-view .bingo-message,
+body.broadcast-view .score-strip,
+body.broadcast-view .streak-strip,
+body.broadcast-view .editor,
+body.broadcast-view .room-bar,
+body.broadcast-view .hero,
+body.broadcast-view .top-tabs,
+body.broadcast-view .mobile-nav,
+body.broadcast-view .footer{
+  display:none !important;
+}
+
+body.broadcast-view .broadcast-stage .bingo-grid{
+  display:grid !important;
+  width:min(92vw,92vh) !important;
+  height:min(92vw,92vh) !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:0 !important;
+  gap:clamp(7px,1.2vmin,14px) !important;
+}
+
+body.broadcast-view .broadcast-stage .cell{
+  font-size:clamp(22px,6vmin,64px) !important;
+  border-radius:clamp(10px,1.8vmin,20px) !important;
+}
+
+/* 태블릿 */
+@media(max-width:1100px){
+  .workspace,
+  body.room-connected .workspace{
+    grid-template-columns:1fr !important;
+  }
+
+  .broadcast-box,
+  body.room-connected .broadcast-box{
+    position:static !important;
+  }
+
+  .broadcast-stage,
+  body.room-connected .broadcast-stage{
+    min-height:auto !important;
+  }
+
+  .broadcast-stage .bingo-grid,
+  body.room-connected .broadcast-stage .bingo-grid{
+    width:min(88vw,680px) !important;
+  }
+}
+
+/* 모바일 */
+@media(max-width:768px){
+  body.room-connected .wrap{
+    padding:16px 12px 40px !important;
+  }
+
+  body.room-connected .top-tabs{
+    display:none !important;
+  }
+
+  body.room-connected .mobile-nav{
+    display:block !important;
+  }
+
+  .broadcast-stage .bingo-grid,
+  body.room-connected .broadcast-stage .bingo-grid{
+    width:min(88vw,560px) !important;
+    height:auto !important;
+    max-width:min(88vw,560px) !important;
+  }
+
+  .editor .section,
+  body.room-connected .editor .section{
+    padding:15px !important;
+  }
+}
+
+
+/* ===== 빙고판 크기 슬라이더 ===== */
+:root{
+  --main-board-size: 520px;
+  --popup-board-size: 760px;
+}
+
+.size-control{
+  display:grid;
+  gap:10px;
+}
+
+.size-control-row{
+  display:grid;
+  grid-template-columns:110px minmax(0,1fr) 58px;
+  align-items:center;
+  gap:10px;
+}
+
+.size-control-row label{
+  color:#475569;
+  font-size:13px;
+  font-weight:900;
+}
+
+.size-control-row input[type="range"]{
+  width:100%;
+  min-height:0 !important;
+  height:6px;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:999px !important;
+  appearance:none;
+  background:linear-gradient(90deg,#2563eb,#7c3aed);
+  box-shadow:none !important;
+  cursor:pointer;
+}
+
+.size-control-row input[type="range"]::-webkit-slider-thumb{
+  width:20px;
+  height:20px;
+  border:3px solid #fff;
+  border-radius:50%;
+  appearance:none;
+  background:#4f46e5;
+  box-shadow:0 2px 8px rgba(37,99,235,.3);
+}
+
+.size-control-row input[type="range"]::-moz-range-thumb{
+  width:16px;
+  height:16px;
+  border:3px solid #fff;
+  border-radius:50%;
+  background:#4f46e5;
+  box-shadow:0 2px 8px rgba(37,99,235,.3);
+}
+
+.size-value{
+  display:grid;
+  place-items:center;
+  min-height:34px;
+  padding:4px 7px;
+  border:1px solid #c7d2fe;
+  border-radius:9px;
+  color:#3730a3;
+  background:#eef2ff;
+  font-size:12px;
+  font-weight:1000;
+  font-variant-numeric:tabular-nums;
+}
+
+/* 메인 빙고판은 슬라이더 값 사용 */
+body:not(.broadcast-view) .broadcast-stage .bingo-grid,
+body.room-connected:not(.broadcast-view) .broadcast-stage .bingo-grid{
+  width:min(100%, var(--main-board-size)) !important;
+  height:var(--main-board-size) !important;
+  max-width:var(--main-board-size) !important;
+  max-height:var(--main-board-size) !important;
+  flex:0 0 var(--main-board-size) !important;
+}
+
+/* 새 창 빙고판은 별도 슬라이더 값 사용 */
+body.broadcast-view .broadcast-stage .bingo-grid,
+body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+  width:min(var(--popup-board-size), 92vw, 92vh) !important;
+  height:min(var(--popup-board-size), 92vw, 92vh) !important;
+  max-width:min(var(--popup-board-size), 92vw, 92vh) !important;
+  max-height:min(var(--popup-board-size), 92vw, 92vh) !important;
+  flex:0 0 auto !important;
+}
+
+/* 새 창에서는 슬라이더 패널 숨김 */
+body.broadcast-view #boardSizeSection{
+  display:none !important;
+}
+
+@media(max-width:768px){
+  .size-control-row{
+    grid-template-columns:90px minmax(0,1fr) 52px;
+    gap:7px;
+  }
+
+  body:not(.broadcast-view) .broadcast-stage .bingo-grid,
+  body.room-connected:not(.broadcast-view) .broadcast-stage .bingo-grid{
+    width:min(88vw, var(--main-board-size)) !important;
+    height:min(88vw, var(--main-board-size)) !important;
+    max-width:min(88vw, var(--main-board-size)) !important;
+    max-height:min(88vw, var(--main-board-size)) !important;
+    flex-basis:auto !important;
+  }
+}
+
+
+/* ===== 크기 슬라이더 UI v2 ===== */
+.size-panel-head{
+  align-items:center;
+}
+.size-panel-head #openBroadcast{
+  flex:0 0 auto;
+  min-width:72px;
+}
+
+/* 왼쪽의 '빙고판' 헤더를 삭제했으므로 상단 여백 정리 */
+.broadcast-box .broadcast-stage{
+  margin-top:0 !important;
+}
+
+/* 기본 빙고판: 판 크기와 글씨 크기 동시 조절 */
+body:not(.broadcast-view) .broadcast-stage .bingo-grid,
+body.room-connected:not(.broadcast-view) .broadcast-stage .bingo-grid{
+  width:min(100%,var(--main-board-size)) !important;
+  height:min(100%,var(--main-board-size)) !important;
+  max-width:var(--main-board-size) !important;
+  max-height:var(--main-board-size) !important;
+  flex:0 0 var(--main-board-size) !important;
+}
+body:not(.broadcast-view) .broadcast-stage .cell,
+body.room-connected:not(.broadcast-view) .broadcast-stage .cell{
+  font-size:clamp(16px,calc(var(--main-board-size) / 10.5),58px) !important;
+}
+
+/* 새 창 전용 슬라이더: 일반 화면에서는 숨김 */
+.popup-size-panel{
+  display:none;
+}
+
+/* 새 창에서는 빙고판 + 하단 크기 슬라이더만 표시 */
+body.broadcast-view .popup-size-panel{
+  position:fixed;
+  left:50%;
+  bottom:14px;
+  z-index:1000;
+  display:grid !important;
+  grid-template-columns:auto minmax(180px,360px) 62px;
+  align-items:center;
+  gap:10px;
+  width:min(92vw,560px);
+  padding:10px 14px;
+  border:1px solid rgba(148,163,184,.35);
+  border-radius:14px;
+  color:#334155;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 12px 34px rgba(15,23,42,.18);
+  backdrop-filter:blur(10px);
+  transform:translateX(-50%);
+}
+body.broadcast-view .popup-size-panel label{
+  font-size:13px;
+  font-weight:900;
+  white-space:nowrap;
+}
+body.broadcast-view .popup-size-panel input[type="range"]{
+  width:100%;
+  height:6px;
+  min-height:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  appearance:none;
+  border-radius:999px !important;
+  background:linear-gradient(90deg,#2563eb,#7c3aed);
+  box-shadow:none !important;
+  cursor:pointer;
+}
+body.broadcast-view .popup-size-panel input[type="range"]::-webkit-slider-thumb{
+  width:20px;
+  height:20px;
+  border:3px solid #fff;
+  border-radius:50%;
+  appearance:none;
+  background:#4f46e5;
+  box-shadow:0 2px 8px rgba(37,99,235,.35);
+}
+
+/* 슬라이더 공간을 제외한 영역 안에서 판 전체가 보이도록 제한 */
+body.broadcast-view .broadcast-stage .bingo-grid,
+body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+  width:min(var(--popup-board-size),92vw,calc(100vh - 92px)) !important;
+  height:min(var(--popup-board-size),92vw,calc(100vh - 92px)) !important;
+  max-width:min(var(--popup-board-size),92vw,calc(100vh - 92px)) !important;
+  max-height:min(var(--popup-board-size),92vw,calc(100vh - 92px)) !important;
+  flex:0 0 auto !important;
+}
+body.broadcast-view .broadcast-stage .cell,
+body.broadcast-view.room-connected .broadcast-stage .cell{
+  font-size:clamp(18px,calc(var(--popup-board-size) / 10.5),76px) !important;
+}
+
+/* 새 창에서는 기존 숨김 선택자에 popup panel이 포함되지 않게 유지 */
+body.broadcast-view #boardSizeSection{
+  display:none !important;
+}
+
+@media(max-width:600px){
+  body.broadcast-view .popup-size-panel{
+    grid-template-columns:1fr 56px;
+    gap:7px;
+  }
+  body.broadcast-view .popup-size-panel label{
+    grid-column:1/-1;
+  }
+}
+
+
+/* ===== 최종: 최초 디자인 기준 왼쪽 정렬 ===== */
+.wrap{
+  width:calc(100% - 24px) !important;
+  max-width:1500px !important;
+  margin-left:24px !important;
+  margin-right:auto !important;
+}
+
+body.room-connected .wrap{
+  width:calc(100% - 24px) !important;
+  max-width:1500px !important;
+  margin-left:24px !important;
+  margin-right:auto !important;
+}
+
+@media(max-width:768px){
+  .wrap,
+  body.room-connected .wrap{
+    width:100% !important;
+    max-width:100% !important;
+    margin-left:0 !important;
+    margin-right:0 !important;
+  }
+}
+
+
+/* =========================================================
+   최종: 빙고판 크기 변경 기준을 상단으로 고정
+   - 기본 화면: 제목 아래의 상단 위치 고정
+   - 새 창: 팝업 상단 위치 고정
+   ========================================================= */
+
+/* 기본 화면의 방송 영역은 위에서부터 배치 */
+body:not(.broadcast-view) .broadcast-stage,
+body.room-connected:not(.broadcast-view) .broadcast-stage{
+  justify-content:flex-start !important;
+  align-items:center !important;
+}
+
+/* 기본 빙고판은 위쪽 중앙을 기준으로 크기 변경 */
+body:not(.broadcast-view) .broadcast-stage .bingo-grid,
+body.room-connected:not(.broadcast-view) .broadcast-stage .bingo-grid{
+  margin-top:0 !important;
+  margin-right:auto !important;
+  margin-bottom:0 !important;
+  margin-left:auto !important;
+  transform-origin:top center !important;
+  align-self:center !important;
+}
+
+/* 제목 아래의 간격은 항상 고정 */
+body:not(.broadcast-view) .broadcast-stage .stage-title,
+body.room-connected:not(.broadcast-view) .broadcast-stage .stage-title{
+  flex:0 0 auto !important;
+  margin-bottom:16px !important;
+}
+
+/* 새 창은 화면 상단을 기준으로 빙고판 배치 */
+body.broadcast-view .broadcast-stage,
+body.broadcast-view.room-connected .broadcast-stage{
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:flex-start !important;
+  align-items:center !important;
+  padding-top:14px !important;
+  padding-right:0 !important;
+  padding-bottom:82px !important;
+  padding-left:0 !important;
+}
+
+/* 새 창 빙고판도 위쪽 중앙 기준 */
+body.broadcast-view .broadcast-stage .bingo-grid,
+body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+  margin:0 auto !important;
+  transform-origin:top center !important;
+  align-self:center !important;
+}
+
+/* 작은 화면에서도 상단 기준 유지 */
+@media(max-width:768px){
+  body:not(.broadcast-view) .broadcast-stage,
+  body.room-connected:not(.broadcast-view) .broadcast-stage{
+    justify-content:flex-start !important;
+  }
+
+  body.broadcast-view .broadcast-stage,
+  body.broadcast-view.room-connected .broadcast-stage{
+    justify-content:flex-start !important;
+    padding-top:10px !important;
+    padding-bottom:94px !important;
+  }
+}
+
+
+/* =========================================================
+   최종: 새 창에 빙고 이름 + 치킨 표시
+   ========================================================= */
+
+/* 기존 broadcast-view 숨김 규칙보다 우선하여 제목을 다시 표시 */
+body.broadcast-view .broadcast-stage .stage-title,
+body.broadcast-view.room-connected .broadcast-stage .stage-title{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:fit-content !important;
+  max-width:min(92vw,900px) !important;
+  min-height:52px !important;
+  flex:0 0 auto !important;
+  margin:0 auto 14px !important;
+  padding:8px 22px !important;
+  border:1px solid rgba(199,210,254,.8) !important;
+  border-radius:999px !important;
+  color:#312e81 !important;
+  background:rgba(255,255,255,.92) !important;
+  box-shadow:0 10px 26px rgba(15,23,42,.12) !important;
+  font-size:clamp(24px,4.2vmin,48px) !important;
+  line-height:1.1 !important;
+  font-weight:1000 !important;
+  text-align:center !important;
+  white-space:normal !important;
+  overflow-wrap:anywhere !important;
+}
+
+/* 제목과 하단 슬라이더를 제외한 공간에 빙고판 전체 표시 */
+body.broadcast-view .broadcast-stage .bingo-grid,
+body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+  width:min(
+    var(--popup-board-size),
+    92vw,
+    calc(100vh - 178px)
+  ) !important;
+  height:min(
+    var(--popup-board-size),
+    92vw,
+    calc(100vh - 178px)
+  ) !important;
+  max-width:min(
+    var(--popup-board-size),
+    92vw,
+    calc(100vh - 178px)
+  ) !important;
+  max-height:min(
+    var(--popup-board-size),
+    92vw,
+    calc(100vh - 178px)
+  ) !important;
+}
+
+/* 새 창 상단 기준 배치 */
+body.broadcast-view .broadcast-stage,
+body.broadcast-view.room-connected .broadcast-stage{
+  justify-content:flex-start !important;
+  align-items:center !important;
+  padding-top:14px !important;
+  padding-bottom:82px !important;
+}
+
+/* 작은 팝업 대응 */
+@media(max-width:600px), (max-height:620px){
+  body.broadcast-view .broadcast-stage .stage-title,
+  body.broadcast-view.room-connected .broadcast-stage .stage-title{
+    min-height:42px !important;
+    margin-bottom:10px !important;
+    padding:6px 16px !important;
+    font-size:clamp(20px,4vmin,34px) !important;
+  }
+
+  body.broadcast-view .broadcast-stage .bingo-grid,
+  body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+    width:min(var(--popup-board-size),92vw,calc(100vh - 154px)) !important;
+    height:min(var(--popup-board-size),92vw,calc(100vh - 154px)) !important;
+    max-width:min(var(--popup-board-size),92vw,calc(100vh - 154px)) !important;
+    max-height:min(var(--popup-board-size),92vw,calc(100vh - 154px)) !important;
+  }
+}
+
+
+/* =========================================================
+   최종 메뉴 재배치 및 높이 최적화
+   1. 제목 및 치킨
+   2. 빙고 설정
+   3. 숫자 범위
+   4. 직접 수정
+   ========================================================= */
+.compact-size-control{
+  margin-top:14px;
+  padding-top:13px;
+  border-top:1px solid var(--line);
+}
+
+.territory-inline{
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+}
+
+.territory-inline-title{
+  margin-bottom:10px;
+  color:#334155;
+  font-size:13px;
+  font-weight:1000;
+}
+
+.range-random-button{
+  margin-top:12px;
+}
+
+.direct-edit-actions{
+  margin-top:10px;
+}
+
+#directEditSection .edit-grid{
+  margin-top:0 !important;
+}
+
+#titleChickenSection .panel-head{
+  margin-bottom:10px;
+}
+
+#titleChickenSection .title-chicken{
+  align-items:end;
+}
+
+/* 새 창에서는 편집 카드 전체 숨김 */
+body.broadcast-view #titleChickenSection,
+body.broadcast-view #hostCreateSection,
+body.broadcast-view #numberRangeSection,
+body.broadcast-view #directEditSection{
+  display:none !important;
+}
+
+
+/* ===== 땅따먹기 팀별 치킨 ===== */
+.team-setting{
+  grid-template-columns:minmax(0,1fr) 120px auto !important;
+  align-items:center;
+}
+.team-chicken-control{
+  display:grid;
+  grid-template-columns:34px 42px 34px;
+  gap:4px;
+  align-items:center;
+}
+.team-chicken-control button{
+  min-height:36px !important;
+  padding:0 !important;
+  border-radius:8px !important;
+}
+.team-chicken-output{
+  display:grid;
+  place-items:center;
+  min-height:36px;
+  border:1px solid #f59e0b;
+  border-radius:8px;
+  background:#fffbeb;
+  color:#92400e;
+  font-size:12px;
+  font-weight:1000;
+}
+.team-score-content{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.team-score-chicken{
+  color:#92400e;
+  font-weight:1000;
+  white-space:nowrap;
+}
+@media(max-width:600px){
+  .team-setting{
+    grid-template-columns:minmax(0,1fr) 100px !important;
+  }
+  .team-chicken-control{
+    grid-column:1/-1;
+    width:100%;
+    grid-template-columns:1fr 1fr 1fr;
+  }
+}
+
+
+/* =========================================================
+   새 창: 빙고판 아래 점수/치킨 표시
+   ========================================================= */
+
+/* 기존 broadcast-view 숨김 규칙을 덮어써서 새 창에서 점수 표시 */
+body.broadcast-view .broadcast-stage .score-strip,
+body.broadcast-view.room-connected .broadcast-stage .score-strip{
+  display:flex !important;
+  flex:0 0 auto !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:10px !important;
+  width:fit-content !important;
+  max-width:92vw !important;
+  margin:14px auto 0 !important;
+  padding:0 !important;
+  flex-wrap:wrap !important;
+}
+
+/* 새 창 점수 배지 */
+body.broadcast-view .broadcast-stage .score-pill,
+body.broadcast-view.room-connected .broadcast-stage .score-pill{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:42px !important;
+  padding:9px 16px !important;
+  border-width:2px !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.94) !important;
+  box-shadow:0 8px 22px rgba(15,23,42,.10) !important;
+  color:#334155 !important;
+  font-size:clamp(14px,2.2vmin,21px) !important;
+  font-weight:1000 !important;
+  white-space:nowrap !important;
+}
+
+body.broadcast-view .broadcast-stage .team-score-content,
+body.broadcast-view.room-connected .broadcast-stage .team-score-content{
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:7px !important;
+}
+
+body.broadcast-view .broadcast-stage .team-score-chicken,
+body.broadcast-view.room-connected .broadcast-stage .team-score-chicken{
+  margin-left:5px !important;
+  color:#92400e !important;
+}
+
+/*
+  제목 + 점수 요약 + 하단 슬라이더 공간을 확보.
+  슬라이더를 키워도 위쪽 기준으로 빙고판이 유지됨.
+*/
+body.broadcast-view .broadcast-stage .bingo-grid,
+body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+  width:min(var(--popup-board-size),92vw,calc(100vh - 238px)) !important;
+  height:min(var(--popup-board-size),92vw,calc(100vh - 238px)) !important;
+  max-width:min(var(--popup-board-size),92vw,calc(100vh - 238px)) !important;
+  max-height:min(var(--popup-board-size),92vw,calc(100vh - 238px)) !important;
+}
+
+/* 좁거나 낮은 새 창 대응 */
+@media(max-width:600px), (max-height:620px){
+  body.broadcast-view .broadcast-stage .score-strip,
+  body.broadcast-view.room-connected .broadcast-stage .score-strip{
+    margin-top:9px !important;
+    gap:6px !important;
+  }
+
+  body.broadcast-view .broadcast-stage .score-pill,
+  body.broadcast-view.room-connected .broadcast-stage .score-pill{
+    min-height:34px !important;
+    padding:6px 10px !important;
+    font-size:clamp(12px,2.1vmin,17px) !important;
+  }
+
+  body.broadcast-view .broadcast-stage .bingo-grid,
+  body.broadcast-view.room-connected .broadcast-stage .bingo-grid{
+    width:min(var(--popup-board-size),92vw,calc(100vh - 205px)) !important;
+    height:min(var(--popup-board-size),92vw,calc(100vh - 205px)) !important;
+    max-width:min(var(--popup-board-size),92vw,calc(100vh - 205px)) !important;
+    max-height:min(var(--popup-board-size),92vw,calc(100vh - 205px)) !important;
+  }
+}
+
+/* =========================================
+   새창 - 제목 / 빙고판 / 점수 사이 간격
+   ========================================= */
+
+/* 1. 빙고 이름 → 빙고판 사이 간격 */
+body.broadcast-view .broadcast-stage .stage-title{
+  margin-bottom: 30px !important;
+}
+
+/* 2. 빙고판 → 빙고/치킨 개수 사이 간격 */
+body.broadcast-view .broadcast-stage .score-strip{
+  margin-top: 30px !important;
+}
+
+
+
+
+</style>
+<link rel="stylesheet" href="./build-bingo.css"></head><body>
+<div class="wrap">
+  <div class="mobile-nav"><button class="hamburger-btn" onclick="toggleMobileMenu()">☰ 메뉴</button><div id="mobileMenu" class="mobile-menu"><a href="../index.html">덕몽어스</a><a href="../rating.html">캄푸평점</a><a href="./bingo.html">래더 빙고</a><a href="./build-bingo.html">빌드빙고</a><a href="../scoreboard.html">엔트리 보드</a><a href="../lefthandtest.html">왼손 명령 테스트</a><a href="./pubg-kill-board.html">배그 킬내기</a></div></div>
+  <div class="top-tabs"><a href="../index.html" class="tab-btn">덕몽어스</a><a href="../rating.html" class="tab-btn">캄푸평점</a><a href="./bingo.html" class="tab-btn">래더 빙고</a><a href="./build-bingo.html" class="tab-btn active">빌드빙고</a><a href="../scoreboard.html" class="tab-btn">엔트리 보드</a><a href="../lefthandtest.html" class="tab-btn">왼손 명령 테스트</a>  <a href="./pubg-kill-board.html" class="tab-btn">
+  배그 킬내기
+  </a>
+    
+  </div>
+  <section class="hero"><div><div class="hero-title"><img class="hero-logo" src="./icons/calm_logo.png" alt="로고"><h1>래더 빙고</h1></div><p>① 방장은 <strong>'새 방 만들기'</strong>를 눌러 방을 생성한 후 빙고판을 설정합니다.<br>② 참가자는 같은 <strong>방 ID</strong>로 접속하여 숫자를 입력하면 모든 화면에 실시간으로 반영됩니다.</p></div><img class="hero-image" src="./icons/bingo-hero.png" alt="빙고 이미지"></section>
+  <div class="room-bar" aria-label="함께 편집 연결">
+    <div class="room-bar-title">함께 편집</div>
+    <input id="roomId" class="room-code-input" placeholder="방 코드" autocomplete="off" maxlength="24">
+    <button id="newRoomBtn" class="btn-primary room-action">새 방 만들기</button>
+    <button id="joinRoomBtn" class="btn-primary room-action">참여</button>
+    <div class="presence-badge" title="현재 접속 인원"><span class="presence-avatar" aria-hidden="true"></span><span>접속 <b id="participantCount">0</b>명</span></div>
+    <button id="copyLinkBtn" class="btn-light room-action">링크 복사</button>
+    <button id="resetRoomTop" class="btn-light room-action">방 초기화</button>
+    <button id="openSettings" class="btn-light room-action" type="button">⚙ 설정</button>
+    <button id="openBuildPopup" class="btn-light room-action" type="button">↗ 새창</button>
+    <div class="room-bar-spacer"></div>
+    <div id="roomStatus" class="room-status"><span class="status-dot"></span><span id="roomStatusText">방을 만들거나 참여해 주세요.</span></div>
+  </div>
+<main class="build-workspace">
+  <div class="build-toolbar"><div><span class="build-eyebrow">BUILD BINGO</span><h2>빌드빙고 <span id="modeBadge" class="mode-badge">설정 전</span></h2><p id="boardDescription" class="help">설정에서 모드와 조건을 입력해 빙고판을 만들어 주세요.</p></div>
+    <div class="build-toolbar-actions"><label for="activeTeam">선택 팀</label><select id="activeTeam" aria-label="선택 팀"></select><button id="clearBuildMarks" class="btn-light" type="button">선택 해제</button></div></div>
+  <div id="teamLegend" class="team-legend"></div>
+  <div id="buildBoards" class="build-boards"><div class="build-empty"><span aria-hidden="true">▦</span><h3>오늘의 빌드를 채워보세요</h3><p>조건을 입력하면 나만의 빙고판이 완성됩니다.</p><button id="emptySettings" class="btn-primary" type="button">빙고 설정하기</button></div></div>
+  <p id="buildMessage" class="build-feedback" role="status" aria-live="polite"></p>
+</main>
+<footer class="footer">캄몬 도구 모음 · 빌드빙고</footer>
+</div>
+<div class="build-popup-controls" aria-label="팝업 화면 설정"><button id="toggleTheme" class="btn-light" type="button" aria-pressed="false">☾ 다크모드</button><label for="buildScale">크기</label><input id="buildScale" type="range" min="300" max="1200" step="10" value="720"><output id="buildScaleValue" for="buildScale">720px</output></div>
+<dialog id="settingsDialog" class="build-dialog" aria-labelledby="settingsHeading"><form id="settingsForm">
+  <div class="build-dialog-head"><div><span class="build-eyebrow">BUILD BINGO</span><h2 id="settingsHeading">빙고 설정</h2></div><button class="dialog-close btn-light" type="button" data-close="settingsDialog" aria-label="설정 닫기">✕</button></div>
+  <fieldset><legend>01. 팀 수 · 진행 모드 <span class="required">필수</span></legend><div class="build-mode-row"><label class="team-count-label">팀 수<select id="buildTeamCount" required><option value="1" >1팀</option><option value="2" selected>2팀</option><option value="3" >3팀</option><option value="4" >4팀</option><option value="5" >5팀</option><option value="6" >6팀</option><option value="7" >7팀</option><option value="8" >8팀</option></select></label><div class="build-options"><label><input type="radio" name="buildMode" value="coop" checked required>협동모드</label><label><input type="radio" name="buildMode" value="versus">대결모드</label><label><input type="radio" name="buildMode" value="territory">고지전</label></div></div><p id="modeHelp" class="help">하나의 빙고판을 모든 팀이 함께 완성합니다.</p></fieldset>
+  <fieldset><legend>02. 빙고판 크기 <span class="required">필수</span></legend><div class="build-options"><label><input type="radio" name="buildSize" value="3"  required>3 × 3</label><label><input type="radio" name="buildSize" value="4" checked required>4 × 4</label><label><input type="radio" name="buildSize" value="5"  required>5 × 5</label><label><input type="radio" name="buildSize" value="6"  required>6 × 6</label></div></fieldset>
+  <fieldset><legend>03. 상대 종족 <span class="optional">선택</span></legend><div class="build-options"><label><input type="checkbox" name="buildRace" value="T">테란 (T)</label><label><input type="checkbox" name="buildRace" value="Z">저그 (Z)</label><label><input type="checkbox" name="buildRace" value="P">프로토스 (P)</label></div></fieldset>
+  <fieldset><legend>04. 맵 선택 <span class="optional">선택</span></legend><div class="map-select-row"><select id="buildMapSelect" aria-label="맵 선택" disabled><option value="">맵 목록을 불러오는 중…</option></select><button id="retryMaps" type="button" class="btn-light">새로고침</button></div><p id="mapStatus" class="help" role="status">지정한 시트의 N열 ‘맵이름’을 불러옵니다.</p><div id="selectedMaps" class="selected-maps"></div></fieldset>
+  <fieldset><legend>05. 빙고조건 입력</legend><label class="sr-only" for="buildConditions">쉼표로 구분한 빙고조건</label><textarea id="buildConditions" rows="4" maxlength="30000" placeholder="예: 2배럭 마린 러시, 노가스 더블, 4드론 러시" required></textarea><p id="conditionCount" class="help">쉼표로 구분해 입력하세요. 조건이 칸 수보다 적으면 반복 배치합니다.</p><p class="help">선택한 종족은 각 칸에 함께 표시하고, 맵은 선택 목록에서 칸마다 무작위로 배치합니다. 대결모드는 팀마다 조건 순서를 섞습니다.</p></fieldset>
+  <p id="settingsError" class="error" role="alert"></p><p class="help">설정을 적용하면 현재 빙고판과 선택 기록을 새로 만듭니다.</p><div class="build-dialog-actions"><button id="resetBuildSettings" class="btn-light" type="button">초기화</button><button id="applyBuildSettings" class="btn-primary" type="submit">설정 적용</button></div>
+</form></dialog>
+<dialog id="cellDialog" class="build-dialog cell-dialog" aria-labelledby="cellHeading"><form id="cellForm"><div class="build-dialog-head"><h2 id="cellHeading">빙고 칸 수정</h2><button type="button" class="btn-light dialog-close" data-close="cellDialog" aria-label="수정 닫기">✕</button></div><fieldset><legend>상대 종족</legend><div class="build-options"><label><input type="checkbox" name="cellRace" value="T">테란 (T)</label><label><input type="checkbox" name="cellRace" value="Z">저그 (Z)</label><label><input type="checkbox" name="cellRace" value="P">프로토스 (P)</label></div></fieldset><label class="label" for="cellMap">맵 이름</label><input id="cellMap" maxlength="120" list="cellMapOptions"><datalist id="cellMapOptions"></datalist><label class="label" for="cellCondition">빙고조건</label><textarea id="cellCondition" rows="3" maxlength="1000" required></textarea><p id="cellError" class="error" role="alert"></p><div class="build-dialog-actions"><button class="btn-light" type="button" data-close="cellDialog">취소</button><button id="saveCell" class="btn-primary" type="submit">저장</button></div></form></dialog>
+<div id="buildTooltip" class="build-tooltip" role="tooltip" hidden></div>
+<script type="module" src="./build-bingo.mjs?v=maps2"></script>
+</body></html>
